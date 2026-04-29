@@ -47,7 +47,10 @@ export async function fetchPubMedContext(level: string): Promise<string> {
 
     // Extract abstracts from XML
     const abstracts: string[] = []
-    const abstractMatches = xmlText.matchAll(/<AbstractText[^>]*>(.*?)<\/AbstractText>/gs)
+    
+    // CORRECTION ICI : Utilisation de Array.from pour éviter l'erreur d'itération
+    const abstractMatches = Array.from(xmlText.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g))
+    
     for (const match of abstractMatches) {
       const text = match[1].replace(/<[^>]+>/g, '').trim()
       if (text.length > 50) abstracts.push(text.substring(0, 300))

@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import localFont from 'next/font/local' // [1]
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+// Configure the local font
+const inter = localFont({
+  src: './fonts/Inter/Inter-VariableFont_opsz,wght.ttf',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'ParasitoQuiz',
@@ -17,3 +21,4 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   )
 }
+

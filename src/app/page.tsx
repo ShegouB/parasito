@@ -123,7 +123,7 @@ export default function HomePage() {
             transition={{ delay: 0.25 }}
             className="text-blue-300/70 text-sm"
           >
-            Direction Départementale de la Santé des Collines — Bénin
+            Direction Départementale de la Santé — Bénin
           </motion.p>
 
           <motion.div
@@ -172,8 +172,7 @@ export default function HomePage() {
                 {isSelected && (
                   <motion.div
                     layoutId="selected"
-                    className="absolute inset-0 rounded-2xl ring-2 ring-offset-2 ring-offset-transparent"
-                    style={{ ringColor: 'currentColor' }}
+                    className="absolute inset-0 rounded-2xl ring-2 ring-offset-2 ring-offset-transparent ring-current"
                   />
                 )}
 

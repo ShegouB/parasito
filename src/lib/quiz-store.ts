@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { QuizSession, QuizQuestion, Level } from '@/types'
+import { QuizSession, Level } from '@/types'
 
 interface QuizStore {
   session: QuizSession | null
@@ -15,9 +15,9 @@ interface QuizStore {
 }
 
 const LEVEL_DURATIONS = {
-  debutant: 1800,
-  intermediaire: 1500,
-  avance: 1200,
+  debutant: 1800,      // 30 min
+  intermediaire: 1500, // 25 min
+  avance: 1200,        // 20 min
 }
 
 export const useQuizStore = create<QuizStore>((set, get) => ({
@@ -31,10 +31,17 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
       const res = await fetch('/api/quiz/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ level, count: 10, usedIds: [] }),
+        body: JSON.stringify({ level }),
       })
-      if (!res.ok) throw new Error('Erreur chargement questions')
-      const { questions } = await res.json()
+      
+      if (!res.ok) throw new Error('Erreur lors du chargement des questions')
+      
+      // CORRECTION : On récupère directement le tableau (pas de { questions })
+      const questions = await res.json()
+
+      if (!Array.isArray(questions)) {
+        throw new Error('Format de données invalide reçu de l\'API')
+      }
 
       const timeLimit = LEVEL_DURATIONS[level]
       const session: QuizSession = {
@@ -50,6 +57,7 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
       }
       set({ session, isLoading: false })
     } catch (error: any) {
+      console.error("Start Session Error:", error)
       set({ isLoading: false, error: error.message })
     }
   },
@@ -76,14 +84,23 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
   finishSession: () => {
     const { session } = get()
     if (!session) return
-    const score = session.answers.reduce((acc, answer, i) => {
-      return answer === session.questions[i].correctIndex ? acc + 1 : acc
+
+    // CORRECTION : Typage explicite de l'accumulateur (acc: number)
+    const score = session.answers.reduce((acc: number, answer, i) => {
+      const isCorrect = answer === session.questions[i].correctIndex
+      return isCorrect ? acc + 1 : acc
     }, 0)
+
     const duration = session.timeLimit - session.timeRemaining
-    const finished = { ...session, status: 'finished' as const, score, finishedAt: new Date() }
+    const finished: QuizSession = { 
+      ...session, 
+      status: 'finished' as const, 
+      score, 
+      finishedAt: new Date() 
+    }
     set({ session: finished })
 
-    // Save to backend (best effort)
+    // Sauvegarde des statistiques
     fetch('/api/user/stats', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -93,9 +110,12 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
         totalQuestions: session.questions.length,
         duration,
         answers: session.answers,
-        questions: session.questions.map(q => ({ question: q.question, correctIndex: q.correctIndex })),
+        questions: session.questions.map(q => ({ 
+          question: q.question, 
+          correctIndex: q.correctIndex 
+        })),
       }),
-    }).catch(console.error)
+    }).catch(err => console.error("Stats save error:", err))
   },
 
   resetSession: () => set({ session: null, error: null }),
